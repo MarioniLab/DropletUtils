@@ -17,7 +17,6 @@ Rcpp::NumericMatrix montecarlo_pval (Rcpp::IntegerVector totalval, Rcpp::Integer
     if (totalval.size()!=totallen.size()) {
         throw std::runtime_error("length of run value/length vectors are not the same");
     }
-    const int nvalues=std::accumulate(totallen.begin(), totallen.end(), 0);
 
     if (iterations < 0) {
         throw std::runtime_error("number of iterations should be a non-negative integer");

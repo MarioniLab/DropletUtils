@@ -38,17 +38,18 @@
 #' The null hypothesis is that transcript molecules are included into droplets by multinomial sampling from the ambient profile.
 #' For each barcode, the probability of obtaining its count vector based on the null model is computed.
 #' Then, \code{niters} count vectors are simulated from the null model.
-#' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used to calculate the p-value.
+#' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used
+#' to calculate the p-value of the one-tailed test. In case that p-value is too small, a z-score is also provided to indicate the
+#' direction and magnitude of the difference in log probabilities from the collection of simulated vectors.
 #' 
 #' We use this Monte Carlo approach as an exact multinomial p-value is difficult to calculate.
 #' However, the p-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
 #' Users can check whether this loss of power has any practical consequence by checking the \code{Limited} field in the output.
-#' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, it suggests that \code{niters} should be increased.
-#' 
-#' The stability of the Monte Carlo $p$-values depends on \code{niters}, which is only set to a default of 10000 for speed.
-#' Larger values improve stability with the only cost being that of time, so users should set \code{niters} to the largest value they are willing to wait for.
+#' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, previously we suggested that
+#' \code{niters} be increased. However, since the cost of simulating deeper quickly exceeds its benefit,
+#' we now advise that users take the z-score to perform a custom thresholding tactic.
 #'
-#' However, the sampled points actually converge to a distribution on the log probability mass function (log-PMF) scale, therefore
+#' Since the sampled points actually converge to a narrow range on the log probability mass function (log-PMF) scale,
 #' we can confidently describe this distribution with just a few hundred points, unlike previously hinted. After that, we can
 #' standardize the input data as z-scores, which provides a new flexible option for practitioners to test different thresholds
 #' in a rapid way, without needing to increase the iteration depth.
