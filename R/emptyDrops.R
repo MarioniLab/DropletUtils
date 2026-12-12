@@ -49,10 +49,10 @@
 #' \code{niters} be increased. However, since the cost of simulating deeper quickly exceeds its benefit,
 #' we now advise that users take the z-score to perform a custom thresholding tactic.
 #'
-#' Since the sampled points actually converge to a narrow range on the log probability mass function (log-PMF) scale,
-#' we can confidently describe this distribution with just a few hundred points, unlike previously hinted. After that, we can
-#' standardize the input data as z-scores, which provides a new flexible option for practitioners to test different thresholds
-#' in a rapid way, without needing to increase the iteration depth.
+#' Based on the observation that simulated vectors converge to a narrow range on the log probability scale, we can confidently
+#' reduce the null model to a normal distribution on the log probability scale. Previously, only one tail was considered, but
+#' in advanced null models, like the Dirichlet multinomial, the expected count vector can be lower on the scale to make the
+#' data have higher probabilities no matter what the machine draws. This does not happen with the base multinomial model.
 #' 
 #' The \code{ignore} argument can also be set to ignore barcodes with total counts less than or equal to \code{ignore}.
 #' This differs from the \code{lower} argument in that the ignored barcodes are not necessarily used to compute the ambient profile.
