@@ -47,6 +47,11 @@
 #' 
 #' The stability of the Monte Carlo $p$-values depends on \code{niters}, which is only set to a default of 10000 for speed.
 #' Larger values improve stability with the only cost being that of time, so users should set \code{niters} to the largest value they are willing to wait for.
+#'
+#' However, the sampled points actually converge to a distribution on the log probability mass function (log-PMF) scale, therefore
+#' we can confidently describe this distribution with just a few hundred points, unlike previously hinted. After that, we can
+#' standardize the input data as z-scores, which provides a new flexible option for practitioners to test different thresholds
+#' in a rapid way, without needing to increase the iteration depth.
 #' 
 #' The \code{ignore} argument can also be set to ignore barcodes with total counts less than or equal to \code{ignore}.
 #' This differs from the \code{lower} argument in that the ignored barcodes are not necessarily used to compute the ambient profile.
@@ -133,6 +138,7 @@
 #' \item{\code{LogProb}:}{Numeric, the log-probability of observing the barcode's count vector under the null model.}
 #' \item{\code{PValue}:}{Numeric, the Monte Carlo p-value against the null model.}
 #' \item{\code{Limited}:}{Logical, indicating whether a lower p-value could be obtained by increasing \code{niters}.}
+#' \item{\code{Zscore}:}{Numeric, the standard z score for each barcode by the null model.}
 #' }
 #' 
 #' \code{emptyDrops} will return a DataFrame like \code{testEmptyDrops}, with an additional \code{FDR} field.
@@ -185,7 +191,7 @@ NULL
 
 #' @export
 #' @rdname emptyDrops
-testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignore=NULL, alpha=Inf, round=TRUE, by.rank=NULL, known.empty=NULL, BPPARAM=SerialParam()) {
+testEmptyDrops <- function(m, lower=100, niters=1000, test.ambient=FALSE, ignore=NULL, alpha=Inf, round=TRUE, by.rank=NULL, known.empty=NULL, BPPARAM=SerialParam()) {
     ambfun <- function(mat, totals) {
         assumed.empty <- .get_putative_empty(totals, lower, by.rank, known.empty)
         astats <- .compute_ambient_stats(mat, totals, assumed.empty)
@@ -201,7 +207,7 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
 #' @importFrom Matrix colSums
 #' @importFrom scuttle .bpNotSharedOrUp
 #' @importFrom beachmat colBlockApply
-.test_empty_drops <- function(m, ambient.FUN, niters=10000, test.ambient=FALSE, ignore=NULL, alpha=NULL, round=TRUE, BPPARAM=SerialParam()) {
+.test_empty_drops <- function(m, ambient.FUN, niters=1000, test.ambient=FALSE, ignore=NULL, alpha=NULL, round=TRUE, BPPARAM=SerialParam()) {
     if (.bpNotSharedOrUp(BPPARAM)) {
         bpstart(BPPARAM)
         on.exit(bpstop(BPPARAM))
@@ -240,17 +246,27 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
     }
     obs.m <- m[,keep,drop=FALSE]
     obs.totals <- totals[keep]
+    uniq.totals <- sort(unique(obs.totals))
+    mapping <- match(obs.totals, uniq.totals)
 
     # Calculating the log-multinomial probability for each cell.
     obs.P <- colBlockApply(obs.m, prop=ambient.prop, alpha=alpha, BPPARAM=BPPARAM, FUN=.compute_multinom_prob_data)
     obs.P <- unlist(obs.P, use.names=FALSE)
     rest.P <- .compute_multinom_prob_rest(obs.totals, alpha=alpha)
 
-    # Computing the p-value for each observed probability.
-    n.above <- .permute_counter(totals=obs.totals, probs=obs.P, 
+    # Sampling from the distribution to characterize its center and spread.
+    sample.P <- .permute_samples(totals=obs.totals,
         ambient=ambient.prop, iter=niters, BPPARAM=BPPARAM, alpha=alpha)
+    n.above <- rowSums(obs.P > sample.P[mapping, ])
     limited <- n.above==0L
     pval <- (n.above+1)/(niters+1)
+
+    # Z-scoring the data points according to sampled distribution
+    # If you want to study the sampled points, use this: (reverse mapping)
+    # sample.lr <- sample.P + rest.P[match(uniq.totals, obs.totals)]
+    s.mean <- rowMeans(sample.P)
+    s.sd <- apply(sample.P, 1, sd)
+    zscore <- (obs.P - s.mean[mapping]) / s.sd[mapping]
 
     # Collating into some sensible output.
     ncells <- ncol(m)
@@ -261,17 +277,17 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
     all.lr[keep] <- obs.P + rest.P 
     all.lim[keep] <- limited
 
-    output <- DataFrame(Total=totals, LogProb=all.lr, PValue=all.p, Limited=all.lim, row.names=colnames(m))
+    output <- DataFrame(Total=totals, LogProb=all.lr, PValue=all.p, Limited=all.lim, row.names=colnames(m),
+        Zscore=zscore)
     metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha))
     output
 }
 
 #' @importFrom BiocParallel bpnworkers SerialParam bpmapply
-.permute_counter <- function(totals, probs, ambient, iter, alpha=Inf, BPPARAM=SerialParam()) 
-# Calculating the p-values using a Monte Carlo approach.
+.permute_samples <- function(totals, ambient, iter, alpha=Inf, BPPARAM=SerialParam())
+# Return samples from the distribution, in partial log PMF values (before the rest terms added).
 {
-    o <- order(totals, probs)
-    re.P <- probs[o]
+    o <- order(totals)
     re.totals <- rle(totals[o]) # Ensure identity upon comparison.
 
     nworkers <- bpnworkers(BPPARAM)
@@ -289,15 +305,13 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
         FUN=montecarlo_pval, 
         MoreArgs=list(
             totalval=re.totals$values, 
-            totallen=re.totals$lengths, 
-            prob=re.P, 
+            totallen=re.totals$lengths,
             ambient=ambient, 
             alpha=alpha
         ), BPPARAM=BPPARAM, SIMPLIFY=FALSE)
 
-    n.above <- Reduce("+", out.values)
-    n.above[o] <- n.above
-    return(n.above)
+    out.values <- do.call(cbind, out.values)
+    return(out.values)
 }
 
 #' @importFrom dqrng generateSeedVectors

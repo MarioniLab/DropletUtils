@@ -10,17 +10,14 @@
 #include <cmath>
 
 //[[Rcpp::export(rng=false)]]
-Rcpp::IntegerVector montecarlo_pval (Rcpp::IntegerVector totalval, Rcpp::IntegerVector totallen, 
-    Rcpp::NumericVector prob, Rcpp::NumericVector ambient, int iterations, double alpha, 
+Rcpp::NumericMatrix montecarlo_pval (Rcpp::IntegerVector totalval, Rcpp::IntegerVector totallen,
+    Rcpp::NumericVector ambient, int iterations, double alpha,
     Rcpp::List seeds, Rcpp::IntegerVector streams) 
 {
     if (totalval.size()!=totallen.size()) {
         throw std::runtime_error("length of run value/length vectors are not the same");
     }
     const int nvalues=std::accumulate(totallen.begin(), totallen.end(), 0);
-    if (nvalues!=prob.size()) {
-        throw std::runtime_error("sum of run lengths does not equal length of 'P' vector");
-    }
 
     if (iterations < 0) {
         throw std::runtime_error("number of iterations should be a non-negative integer");
@@ -33,10 +30,12 @@ Rcpp::IntegerVector montecarlo_pval (Rcpp::IntegerVector totalval, Rcpp::Integer
     }
 
     // Setting up temporary objects.
-    Rcpp::IntegerVector above(nvalues);
+    Rcpp::NumericMatrix logpmf_sim(totalval.size(), iterations);
+    auto lpIt=logpmf_sim.begin();
+
     const size_t ngenes=ambient.size();
     if (ngenes==0) {
-        return above;
+        return logpmf_sim;
     }
 
     std::vector<int> tracker(ngenes);
@@ -71,10 +70,8 @@ Rcpp::IntegerVector montecarlo_pval (Rcpp::IntegerVector totalval, Rcpp::Integer
         std::fill(tracker.begin(), tracker.end(), 0);
         double curp=0;
 
-        auto abIt=above.begin();
         auto tvIt=totalval.begin();
         auto tlIt=totallen.begin();
-        auto pIt=prob.begin();
 
         while (tvIt!=totalval.end()) {
             const auto& curlen=*tlIt;
@@ -94,29 +91,13 @@ Rcpp::IntegerVector montecarlo_pval (Rcpp::IntegerVector totalval, Rcpp::Integer
                 ++curtotal;
             }
 
-            // Figuring out where it lies in the probability vector.
-            size_t higher=std::lower_bound(pIt, pIt+curlen, curp) - pIt;
-            if (higher<curlen) {
-                ++(*(abIt+higher));
-            }
-
+            // Record the current p and step along totalval axis before jumping to the next iteration.
+            *lpIt=curp;
+            ++lpIt;
             ++tlIt;
             ++tvIt;
-            pIt+=curlen;
-            abIt+=curlen;
         }
     }
 
-    // Calculating the number of simulations above each value.
-    auto abIt=above.begin();
-    for (const auto& curlen : totallen) {
-        for (int i=1; i<curlen; ++i) {
-            const auto& prev=*abIt;
-            ++abIt;
-            (*abIt)+=prev;
-        }
-        ++abIt;
-    }
-
-    return above;
+    return logpmf_sim;
 }
