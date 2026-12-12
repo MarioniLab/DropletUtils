@@ -264,7 +264,7 @@ testEmptyDrops <- function(m, lower=100, niters=1000, test.ambient=FALSE, ignore
 
     # Z-scoring the data points according to sampled distribution
     # If you want to study the sampled points, use this: (reverse mapping)
-    # sample.lr <- sample.P + rest.P[match(uniq.totals, obs.totals)]
+    sample.lr <- sample.P + rest.P[match(uniq.totals, obs.totals)]
     s.mean <- rowMeans(sample.P)
     s.sd <- apply(sample.P, 1, sd)
     zscore <- (obs.P - s.mean[mapping]) / s.sd[mapping]
@@ -280,7 +280,8 @@ testEmptyDrops <- function(m, lower=100, niters=1000, test.ambient=FALSE, ignore
 
     output <- DataFrame(Total=totals, LogProb=all.lr, PValue=all.p, Limited=all.lim, row.names=colnames(m),
         Zscore=zscore)
-    metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha))
+    metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha,
+        nullmodel=DataFrame(UniqueTotals=uniq.totals, LogProbSim=I(sample.lr))))
     output
 }
 
