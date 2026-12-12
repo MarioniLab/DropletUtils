@@ -144,7 +144,10 @@
 #' 
 #' \code{emptyDrops} will return a DataFrame like \code{testEmptyDrops}, with an additional \code{FDR} field.
 #' 
-#' The metadata of the output DataFrame will contains the ambient profile in \code{ambient}, the estimated/specified value of \code{alpha}, the specified value of \code{lower} (possibly altered by \code{use.rank}) and the number of iterations in \code{niters}.
+#' The metadata of the output DataFrame will contain the ambient profile in \code{ambient}, the estimated/specified value of
+#' \code{alpha}, the specified value of \code{lower} (possibly altered by \code{use.rank}) and the number of iterations in
+#' \code{niters}. It will also contain the sampled log probabilities of the null model based on each unique total UMI levels,
+#' arranged in ascending order so that each row represents a series of \code{niters} draws from the null model for that level.
 #' For \code{emptyDrops}, the metadata will also contain the retention threshold in \code{retain}.
 #' 
 #' @author
