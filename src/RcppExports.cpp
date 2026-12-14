@@ -124,19 +124,18 @@ BEGIN_RCPP
 END_RCPP
 }
 // montecarlo_pval
-Rcpp::IntegerVector montecarlo_pval(Rcpp::IntegerVector totalval, Rcpp::IntegerVector totallen, Rcpp::NumericVector prob, Rcpp::NumericVector ambient, int iterations, double alpha, Rcpp::List seeds, Rcpp::IntegerVector streams);
-RcppExport SEXP _DropletUtils_montecarlo_pval(SEXP totalvalSEXP, SEXP totallenSEXP, SEXP probSEXP, SEXP ambientSEXP, SEXP iterationsSEXP, SEXP alphaSEXP, SEXP seedsSEXP, SEXP streamsSEXP) {
+Rcpp::NumericMatrix montecarlo_pval(Rcpp::IntegerVector totalval, Rcpp::IntegerVector totallen, Rcpp::NumericVector ambient, int iterations, double alpha, Rcpp::List seeds, Rcpp::IntegerVector streams);
+RcppExport SEXP _DropletUtils_montecarlo_pval(SEXP totalvalSEXP, SEXP totallenSEXP, SEXP ambientSEXP, SEXP iterationsSEXP, SEXP alphaSEXP, SEXP seedsSEXP, SEXP streamsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type totalval(totalvalSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type totallen(totallenSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prob(probSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ambient(ambientSEXP);
     Rcpp::traits::input_parameter< int >::type iterations(iterationsSEXP);
     Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type seeds(seedsSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type streams(streamsSEXP);
-    rcpp_result_gen = Rcpp::wrap(montecarlo_pval(totalval, totallen, prob, ambient, iterations, alpha, seeds, streams));
+    rcpp_result_gen = Rcpp::wrap(montecarlo_pval(totalval, totallen, ambient, iterations, alpha, seeds, streams));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -164,7 +163,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_DropletUtils_group_cells", (DL_FUNC) &_DropletUtils_group_cells, 2},
     {"_DropletUtils_hashed_deltas", (DL_FUNC) &_DropletUtils_hashed_deltas, 4},
     {"_DropletUtils_hashed_constant", (DL_FUNC) &_DropletUtils_hashed_constant, 4},
-    {"_DropletUtils_montecarlo_pval", (DL_FUNC) &_DropletUtils_montecarlo_pval, 8},
+    {"_DropletUtils_montecarlo_pval", (DL_FUNC) &_DropletUtils_montecarlo_pval, 7},
     {"_DropletUtils_read_mm", (DL_FUNC) &_DropletUtils_read_mm, 4},
     {NULL, NULL, 0}
 };

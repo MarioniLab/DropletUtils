@@ -38,15 +38,21 @@
 #' The null hypothesis is that transcript molecules are included into droplets by multinomial sampling from the ambient profile.
 #' For each barcode, the probability of obtaining its count vector based on the null model is computed.
 #' Then, \code{niters} count vectors are simulated from the null model.
-#' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used to calculate the p-value.
+#' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used
+#' to calculate the p-value of the one-tailed test. In case that p-value is too small, a z-score is also provided to indicate the
+#' direction and magnitude of the difference in log probabilities from the collection of simulated vectors.
 #' 
 #' We use this Monte Carlo approach as an exact multinomial p-value is difficult to calculate.
 #' However, the p-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
 #' Users can check whether this loss of power has any practical consequence by checking the \code{Limited} field in the output.
-#' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, it suggests that \code{niters} should be increased.
-#' 
-#' The stability of the Monte Carlo $p$-values depends on \code{niters}, which is only set to a default of 10000 for speed.
-#' Larger values improve stability with the only cost being that of time, so users should set \code{niters} to the largest value they are willing to wait for.
+#' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, previously we suggested that
+#' \code{niters} be increased. However, since the cost of simulating deeper quickly exceeds its benefit,
+#' we now advise that users take the z-score to perform a custom thresholding tactic.
+#'
+#' Based on the observation that simulated vectors converge to a narrow range on the log probability scale, we can confidently
+#' reduce the null model to a normal distribution on the log probability scale. Previously, only one tail was considered, but
+#' in advanced null models, like the Dirichlet multinomial, the expected count vector can be lower on the scale to make the
+#' data have higher probabilities no matter what the machine draws. This does not happen with the base multinomial model.
 #' 
 #' The \code{ignore} argument can also be set to ignore barcodes with total counts less than or equal to \code{ignore}.
 #' This differs from the \code{lower} argument in that the ignored barcodes are not necessarily used to compute the ambient profile.
@@ -133,11 +139,15 @@
 #' \item{\code{LogProb}:}{Numeric, the log-probability of observing the barcode's count vector under the null model.}
 #' \item{\code{PValue}:}{Numeric, the Monte Carlo p-value against the null model.}
 #' \item{\code{Limited}:}{Logical, indicating whether a lower p-value could be obtained by increasing \code{niters}.}
+#' \item{\code{Zscore}:}{Numeric, the standard z score for each barcode by the null model.}
 #' }
 #' 
 #' \code{emptyDrops} will return a DataFrame like \code{testEmptyDrops}, with an additional \code{FDR} field.
 #' 
-#' The metadata of the output DataFrame will contains the ambient profile in \code{ambient}, the estimated/specified value of \code{alpha}, the specified value of \code{lower} (possibly altered by \code{use.rank}) and the number of iterations in \code{niters}.
+#' The metadata of the output DataFrame will contain the ambient profile in \code{ambient}, the estimated/specified value of
+#' \code{alpha}, the specified value of \code{lower} (possibly altered by \code{use.rank}) and the number of iterations in
+#' \code{niters}. It will also contain a nested DataFrame of the \code{nullmodel} arranged in ascending order of \code{UniqueTotals}
+#' where each row of \code{LogProbSim} stores the log probabilities of \code{niters} samples for a specific total UMI count.
 #' For \code{emptyDrops}, the metadata will also contain the retention threshold in \code{retain}.
 #' 
 #' @author
@@ -185,7 +195,7 @@ NULL
 
 #' @export
 #' @rdname emptyDrops
-testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignore=NULL, alpha=Inf, round=TRUE, by.rank=NULL, known.empty=NULL, BPPARAM=SerialParam()) {
+testEmptyDrops <- function(m, lower=100, niters=1000, test.ambient=FALSE, ignore=NULL, alpha=Inf, round=TRUE, by.rank=NULL, known.empty=NULL, BPPARAM=SerialParam()) {
     ambfun <- function(mat, totals) {
         assumed.empty <- .get_putative_empty(totals, lower, by.rank, known.empty)
         astats <- .compute_ambient_stats(mat, totals, assumed.empty)
@@ -201,7 +211,7 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
 #' @importFrom Matrix colSums
 #' @importFrom scuttle .bpNotSharedOrUp
 #' @importFrom beachmat colBlockApply
-.test_empty_drops <- function(m, ambient.FUN, niters=10000, test.ambient=FALSE, ignore=NULL, alpha=NULL, round=TRUE, BPPARAM=SerialParam()) {
+.test_empty_drops <- function(m, ambient.FUN, niters=1000, test.ambient=FALSE, ignore=NULL, alpha=NULL, round=TRUE, BPPARAM=SerialParam()) {
     if (.bpNotSharedOrUp(BPPARAM)) {
         bpstart(BPPARAM)
         on.exit(bpstop(BPPARAM))
@@ -240,17 +250,27 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
     }
     obs.m <- m[,keep,drop=FALSE]
     obs.totals <- totals[keep]
+    uniq.totals <- sort(unique(obs.totals))
+    mapping <- match(obs.totals, uniq.totals)
 
     # Calculating the log-multinomial probability for each cell.
     obs.P <- colBlockApply(obs.m, prop=ambient.prop, alpha=alpha, BPPARAM=BPPARAM, FUN=.compute_multinom_prob_data)
     obs.P <- unlist(obs.P, use.names=FALSE)
     rest.P <- .compute_multinom_prob_rest(obs.totals, alpha=alpha)
 
-    # Computing the p-value for each observed probability.
-    n.above <- .permute_counter(totals=obs.totals, probs=obs.P, 
+    # Sampling from the distribution to characterize its center and spread.
+    sample.P <- .permute_samples(totals=obs.totals,
         ambient=ambient.prop, iter=niters, BPPARAM=BPPARAM, alpha=alpha)
+    n.above <- rowSums(obs.P > sample.P[mapping, ])
     limited <- n.above==0L
     pval <- (n.above+1)/(niters+1)
+
+    # Z-scoring the data points according to sampled distribution
+    # If you want to study the sampled points, use this: (reverse mapping)
+    sample.lr <- sample.P + rest.P[match(uniq.totals, obs.totals)]
+    s.mean <- rowMeans(sample.P)
+    s.sd <- apply(sample.P, 1, sd)
+    zscore <- (obs.P - s.mean[mapping]) / s.sd[mapping]
 
     # Collating into some sensible output.
     ncells <- ncol(m)
@@ -261,17 +281,18 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
     all.lr[keep] <- obs.P + rest.P 
     all.lim[keep] <- limited
 
-    output <- DataFrame(Total=totals, LogProb=all.lr, PValue=all.p, Limited=all.lim, row.names=colnames(m))
-    metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha))
+    output <- DataFrame(Total=totals, LogProb=all.lr, PValue=all.p, Limited=all.lim, row.names=colnames(m),
+        Zscore=zscore)
+    metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha,
+        nullmodel=DataFrame(UniqueTotals=uniq.totals, LogProbSim=I(sample.lr))))
     output
 }
 
 #' @importFrom BiocParallel bpnworkers SerialParam bpmapply
-.permute_counter <- function(totals, probs, ambient, iter, alpha=Inf, BPPARAM=SerialParam()) 
-# Calculating the p-values using a Monte Carlo approach.
+.permute_samples <- function(totals, ambient, iter, alpha=Inf, BPPARAM=SerialParam())
+# Return samples from the distribution, in partial log PMF values (before the rest terms added).
 {
-    o <- order(totals, probs)
-    re.P <- probs[o]
+    o <- order(totals)
     re.totals <- rle(totals[o]) # Ensure identity upon comparison.
 
     nworkers <- bpnworkers(BPPARAM)
@@ -289,15 +310,13 @@ testEmptyDrops <- function(m, lower=100, niters=10000, test.ambient=FALSE, ignor
         FUN=montecarlo_pval, 
         MoreArgs=list(
             totalval=re.totals$values, 
-            totallen=re.totals$lengths, 
-            prob=re.P, 
+            totallen=re.totals$lengths,
             ambient=ambient, 
             alpha=alpha
         ), BPPARAM=BPPARAM, SIMPLIFY=FALSE)
 
-    n.above <- Reduce("+", out.values)
-    n.above[o] <- n.above
-    return(n.above)
+    out.values <- do.call(cbind, out.values)
+    return(out.values)
 }
 
 #' @importFrom dqrng generateSeedVectors
