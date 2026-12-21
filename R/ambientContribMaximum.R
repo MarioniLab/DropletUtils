@@ -125,7 +125,8 @@ NULL
     .report_ambient_profile(scaling, ambient=ambient, y=y, mode=match.arg(mode))
 }
 
-#' @importFrom DelayedArray currentViewport makeNindexFromArrayViewport
+#' @importFrom S4Arrays makeNindexFromArrayViewport
+#' @importFrom DelayedArray currentViewport
 .maximum_ambience_loop <- function(y, ambient, ...) {
     vp <- currentViewport()
     yidx <- makeNindexFromArrayViewport(vp, expand.RangeNSBS=TRUE)[[2]]

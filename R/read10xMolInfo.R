@@ -83,8 +83,7 @@
 #' \url{https://support.10xgenomics.com/single-cell-gene-expression/software/pipelines/latest/output/molecule_info}
 #'
 #' @export
-#' @importFrom rhdf5 h5read H5Fopen H5Fclose H5Dopen H5Dclose
-#' H5Dget_space H5Sget_simple_extent_dims H5Sclose
+#' @importFrom rhdf5 h5read H5Fopen H5Fclose H5Dopen H5Dclose H5Dget_space H5Sget_simple_extent_dims H5Sclose
 #' @importFrom S4Vectors DataFrame make_zero_col_DFrame
 read10xMolInfo <- function(sample, barcode.length=NULL, keep.unmapped=FALSE, 
     get.cell=TRUE, get.umi=TRUE, get.gem=TRUE, get.gene=TRUE, get.reads=TRUE,
