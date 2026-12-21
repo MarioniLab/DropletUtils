@@ -37,8 +37,8 @@ hashed_constant <- function(mat, prop, pseudo_count, n_expected) {
     .Call('_DropletUtils_hashed_constant', PACKAGE = 'DropletUtils', mat, prop, pseudo_count, n_expected)
 }
 
-montecarlo_pval <- function(totalval, totallen, prob, ambient, iterations, alpha, seeds, streams) {
-    .Call('_DropletUtils_montecarlo_pval', PACKAGE = 'DropletUtils', totalval, totallen, prob, ambient, iterations, alpha, seeds, streams)
+montecarlo_pval <- function(totalval, totallen, ambient, iterations, alpha, seeds, streams) {
+    .Call('_DropletUtils_montecarlo_pval', PACKAGE = 'DropletUtils', totalval, totallen, ambient, iterations, alpha, seeds, streams)
 }
 
 read_mm <- function(path, two_pass, class_name, threads) {
