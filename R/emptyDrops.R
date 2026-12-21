@@ -39,20 +39,15 @@
 #' For each barcode, the probability of obtaining its count vector based on the null model is computed.
 #' Then, \code{niters} count vectors are simulated from the null model.
 #' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used
-#' to calculate the p-value of the one-tailed test. In case that p-value is too small, a z-score is also provided to indicate the
-#' direction and magnitude of the difference in log probabilities from the collection of simulated vectors.
+#' to calculate the p-value of the one-tailed test. Because sampling from the null model converges to a normal distribution, a z-score
+#' is also provided to indicate the direction and magnitude of the difference in log probabilities from the collection of simulated vectors.
 #' 
 #' We use this Monte Carlo approach as an exact multinomial p-value is difficult to calculate.
 #' However, the p-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
 #' Users can check whether this loss of power has any practical consequence by checking the \code{Limited} field in the output.
 #' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, previously we suggested that
-#' \code{niters} be increased. However, since the cost of simulating deeper quickly exceeds its benefit,
-#' we now advise that users take the z-score to perform a custom thresholding tactic.
-#'
-#' Based on the observation that simulated vectors converge to a narrow range on the log probability scale, we can confidently
-#' reduce the null model to a normal distribution on the log probability scale. Previously, only one tail was considered, but
-#' in advanced null models, like the Dirichlet multinomial, the expected count vector can be lower on the scale to make the
-#' data have higher probabilities no matter what the machine draws. This does not happen with the base multinomial model.
+#' \code{niters} should be increased. However, since the cost of simulating deeper quickly exceeds its benefit, and that it converges
+#' to a normal distribution on the log-probability scale, we now advise that users take the z-score to perform a custom thresholding tactic.
 #' 
 #' The \code{ignore} argument can also be set to ignore barcodes with total counts less than or equal to \code{ignore}.
 #' This differs from the \code{lower} argument in that the ignored barcodes are not necessarily used to compute the ambient profile.
