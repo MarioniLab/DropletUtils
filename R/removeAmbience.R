@@ -112,7 +112,8 @@ NULL
 #' @importClassesFrom Matrix CsparseMatrix
 #' @importFrom edgeR q2qnbinom
 #' @importClassesFrom SparseArray SparseArray
-#' @importFrom DelayedArray makeNindexFromArrayViewport write_block currentViewport
+#' @importFrom S4Arrays makeNindexFromArrayViewport write_block
+#' @importFrom DelayedArray currentViewport
 .remap_quantiles <- function(block, matches, old.means, new.means, size.factors, group.sf, dispersion, sink) {
     vp <- currentViewport()
     idx <- makeNindexFromArrayViewport(vp, expand.RangeNSBS = TRUE)

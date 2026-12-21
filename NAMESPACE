@@ -50,99 +50,125 @@ importClassesFrom(SparseArray,COO_SparseArray)
 importClassesFrom(SparseArray,SVT_SparseMatrix)
 importClassesFrom(SparseArray,SparseArray)
 importFrom(BiocGenerics,match)
-importFrom(BiocParallel,SerialParam)
-importFrom(BiocParallel,bplapply)
-importFrom(BiocParallel,bpmapply)
-importFrom(BiocParallel,bpnworkers)
-importFrom(BiocParallel,bpstart)
-importFrom(BiocParallel,bpstop)
-importFrom(DelayedArray,DelayedArray)
-importFrom(DelayedArray,blockApply)
-importFrom(DelayedArray,colAutoGrid)
-importFrom(DelayedArray,currentViewport)
-importFrom(DelayedArray,getAutoBPPARAM)
-importFrom(DelayedArray,makeNindexFromArrayViewport)
-importFrom(DelayedArray,setAutoBPPARAM)
-importFrom(DelayedArray,write_block)
-importFrom(DelayedMatrixStats,colMins)
-importFrom(DelayedMatrixStats,colQuantiles)
+importFrom(BiocParallel,
+  SerialParam,
+  bplapply,
+  bpmapply,
+  bpnworkers,
+  bpstart,
+  bpstop
+)
+importFrom(DelayedArray,
+  DelayedArray,
+  blockApply,
+  colAutoGrid,
+  currentViewport,
+  getAutoBPPARAM,
+  setAutoBPPARAM
+)
+importFrom(DelayedMatrixStats,
+  colMins,
+  colQuantiles
+)
 importFrom(GenomicRanges,GRanges)
 importFrom(HDF5Array,TENxMatrix)
 importFrom(IRanges,IRanges)
-importFrom(Matrix,colSums)
-importFrom(Matrix,rowMeans)
-importFrom(Matrix,rowSums)
-importFrom(Matrix,sparseMatrix)
-importFrom(Matrix,t)
-importFrom(Matrix,writeMM)
+importFrom(Matrix,
+  colSums,
+  rowMeans,
+  rowSums,
+  sparseMatrix,
+  t,
+  writeMM
+)
 importFrom(R.utils,gzip)
 importFrom(Rcpp,sourceCpp)
-importFrom(S4Vectors,"ROWNAMES<-")
-importFrom(S4Vectors,"mcols<-")
-importFrom(S4Vectors,"metadata<-")
-importFrom(S4Vectors,DataFrame)
-importFrom(S4Vectors,ROWNAMES)
-importFrom(S4Vectors,extractROWS)
-importFrom(S4Vectors,make_zero_col_DFrame)
-importFrom(S4Vectors,metadata)
+importFrom(S4Arrays,
+  makeNindexFromArrayViewport,
+  write_block
+)
+importFrom(S4Vectors,
+  "ROWNAMES<-",
+  "mcols<-",
+  "metadata<-",
+  DataFrame,
+  ROWNAMES,
+  extractROWS,
+  make_zero_col_DFrame,
+  metadata
+)
 importFrom(SingleCellExperiment,SingleCellExperiment)
-importFrom(SparseArray,nzvals)
-importFrom(SparseArray,nzwhich)
-importFrom(SummarizedExperiment,assay)
-importFrom(SummarizedExperiment,colData)
+importFrom(SparseArray,
+  nzvals,
+  nzwhich
+)
+importFrom(SummarizedExperiment,
+  assay,
+  colData
+)
 importFrom(beachmat,colBlockApply)
 importFrom(dqrng,generateSeedVectors)
-importFrom(edgeR,goodTuringProportions)
-importFrom(edgeR,q2qnbinom)
-importFrom(methods,as)
-importFrom(methods,is)
-importFrom(methods,new)
-importFrom(rhdf5,H5Dclose)
-importFrom(rhdf5,H5Dcreate)
-importFrom(rhdf5,H5Dget_space)
-importFrom(rhdf5,H5Dopen)
-importFrom(rhdf5,H5Dwrite)
-importFrom(rhdf5,H5Fclose)
-importFrom(rhdf5,H5Fopen)
-importFrom(rhdf5,H5Gclose)
-importFrom(rhdf5,H5Gopen)
-importFrom(rhdf5,H5Pclose)
-importFrom(rhdf5,H5Pcreate)
-importFrom(rhdf5,H5Pset_chunk)
-importFrom(rhdf5,H5Pset_deflate)
-importFrom(rhdf5,H5Pset_fill_time)
-importFrom(rhdf5,H5Pset_obj_track_times)
-importFrom(rhdf5,H5Pset_shuffle)
-importFrom(rhdf5,H5Sclose)
-importFrom(rhdf5,H5Screate_simple)
-importFrom(rhdf5,H5Sget_simple_extent_dims)
-importFrom(rhdf5,h5createFile)
-importFrom(rhdf5,h5createGroup)
-importFrom(rhdf5,h5ls)
-importFrom(rhdf5,h5read)
-importFrom(rhdf5,h5write)
-importFrom(rhdf5,h5writeAttribute)
-importFrom(scuttle,.bpNotSharedOrUp)
-importFrom(scuttle,downsampleBatches)
-importFrom(scuttle,downsampleMatrix)
-importFrom(scuttle,isOutlier)
-importFrom(scuttle,librarySizeFactors)
-importFrom(scuttle,sumCountsAcrossCells)
-importFrom(scuttle,sumCountsAcrossFeatures)
-importFrom(stats,kmeans)
-importFrom(stats,mad)
-importFrom(stats,median)
-importFrom(stats,optimize)
-importFrom(stats,p.adjust)
-importFrom(stats,pnbinom)
-importFrom(stats,ppois)
-importFrom(stats,qnbinom)
-importFrom(stats,quantile)
-importFrom(stats,rexp)
-importFrom(stats,rgamma)
-importFrom(stats,rpois)
-importFrom(stats,runif)
-importFrom(utils,head)
-importFrom(utils,read.delim)
-importFrom(utils,write.table)
+importFrom(edgeR,
+  goodTuringProportions,
+  q2qnbinom
+)
+importFrom(methods,
+  as,
+  is,
+  new
+)
+importFrom(rhdf5,
+  H5Dclose,
+  H5Dcreate,
+  H5Dopen,
+  H5Dwrite,
+  H5Fclose,
+  H5Fopen,
+  H5Gclose,
+  H5Gopen,
+  H5Pclose,
+  H5Pcreate,
+  H5Pset_chunk,
+  H5Pset_deflate,
+  H5Pset_fill_time,
+  H5Pset_obj_track_times,
+  H5Pset_shuffle,
+  H5Sclose,
+  H5Screate_simple,
+  h5createFile,
+  h5createGroup,
+  h5ls,
+  h5read,
+  h5write,
+  h5writeAttribute
+)
+importFrom(scuttle,
+  .bpNotSharedOrUp,
+  downsampleBatches,
+  downsampleMatrix,
+  isOutlier,
+  librarySizeFactors,
+  sumCountsAcrossCells,
+  sumCountsAcrossFeatures
+)
+importFrom(stats,
+  kmeans,
+  mad,
+  median,
+  optimize,
+  p.adjust,
+  pnbinom,
+  ppois,
+  qnbinom,
+  quantile,
+  rexp,
+  rgamma,
+  rpois,
+  runif
+)
+importFrom(utils,
+  head,
+  read.delim,
+  write.table
+)
 useDynLib(DropletUtils)

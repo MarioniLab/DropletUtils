@@ -21,6 +21,7 @@ Imports:
     GenomicRanges,
     SummarizedExperiment,
     BiocParallel,
+    S4Arrays,
     SparseArray (>= 1.5.18),
     DelayedArray (>= 0.31.9),
     DelayedMatrixStats,
@@ -65,5 +66,5 @@ LinkingTo:
     dqrng,
     scuttle
 SystemRequirements: C++17, GNU make
-RoxygenNote: 7.3.2
 Encoding: UTF-8
+Config/roxygen2/version: 8.1.2
