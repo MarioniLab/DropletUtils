@@ -38,16 +38,20 @@
 #' The null hypothesis is that transcript molecules are included into droplets by multinomial sampling from the ambient profile.
 #' For each barcode, the probability of obtaining its count vector based on the null model is computed.
 #' Then, \code{niters} count vectors are simulated from the null model.
-#' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used
-#' to calculate the p-value of the one-tailed test. Because sampling from the null model converges to a normal distribution, a z-score
-#' is also provided to indicate the direction and magnitude of the difference in log probabilities from the collection of simulated vectors.
+#' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used to calculate the p-value.
 #' 
 #' We use this Monte Carlo approach as an exact multinomial p-value is difficult to calculate.
 #' However, the p-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
 #' Users can check whether this loss of power has any practical consequence by checking the \code{Limited} field in the output.
-#' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, previously we suggested that
-#' \code{niters} should be increased. However, since the cost of simulating deeper quickly exceeds its benefit, and that it converges
-#' to a normal distribution on the log-probability scale, we now advise that users take the z-score to perform a custom thresholding tactic.
+#' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, it suggests that \code{niters} should be increased.
+#' 
+#' The stability of the Monte Carlo $p$-values depends on \code{niters}, which is only set to a default of 10000 for speed.
+#' Larger values improve stability with the only cost being that of time, so users should set \code{niters} to the largest value they are willing to wait for.
+#'
+#' However, the sampled points actually converge to a distribution on the log probability mass function (log-PMF) scale, therefore
+#' we can confidently describe this distribution with just a few hundred points, unlike previously hinted. After that, we can
+#' standardize the input data as z-scores, which provides a new flexible option for practitioners to test different thresholds
+#' in a rapid way, without needing to increase the iteration depth.
 #' 
 #' The \code{ignore} argument can also be set to ignore barcodes with total counts less than or equal to \code{ignore}.
 #' This differs from the \code{lower} argument in that the ignored barcodes are not necessarily used to compute the ambient profile.
@@ -139,10 +143,7 @@
 #' 
 #' \code{emptyDrops} will return a DataFrame like \code{testEmptyDrops}, with an additional \code{FDR} field.
 #' 
-#' The metadata of the output DataFrame will contain the ambient profile in \code{ambient}, the estimated/specified value of
-#' \code{alpha}, the specified value of \code{lower} (possibly altered by \code{use.rank}) and the number of iterations in
-#' \code{niters}. It will also contain a nested DataFrame of the \code{nullmodel} arranged in ascending order of \code{UniqueTotals}
-#' where each row of \code{LogProbSim} stores the log probabilities of \code{niters} samples for a specific total UMI count.
+#' The metadata of the output DataFrame will contains the ambient profile in \code{ambient}, the estimated/specified value of \code{alpha}, the specified value of \code{lower} (possibly altered by \code{use.rank}) and the number of iterations in \code{niters}.
 #' For \code{emptyDrops}, the metadata will also contain the retention threshold in \code{retain}.
 #' 
 #' @author
@@ -262,7 +263,7 @@ testEmptyDrops <- function(m, lower=100, niters=1000, test.ambient=FALSE, ignore
 
     # Z-scoring the data points according to sampled distribution
     # If you want to study the sampled points, use this: (reverse mapping)
-    sample.lr <- sample.P + rest.P[match(uniq.totals, obs.totals)]
+    # sample.lr <- sample.P + rest.P[match(uniq.totals, obs.totals)]
     s.mean <- rowMeans(sample.P)
     s.sd <- apply(sample.P, 1, sd)
     zscore <- (obs.P - s.mean[mapping]) / s.sd[mapping]
@@ -278,8 +279,7 @@ testEmptyDrops <- function(m, lower=100, niters=1000, test.ambient=FALSE, ignore
 
     output <- DataFrame(Total=totals, LogProb=all.lr, PValue=all.p, Limited=all.lim, row.names=colnames(m),
         Zscore=zscore)
-    metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha,
-        nullmodel=DataFrame(UniqueTotals=uniq.totals, LogProbSim=I(sample.lr))))
+    metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha))
     output
 }
 
